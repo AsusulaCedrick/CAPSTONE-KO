@@ -95,6 +95,27 @@ export interface ServicePerformanceSummary {
   slaTargetMinutes: number
 }
 
+export function cleanServiceName(name: string): string {
+  if (!name) return ''
+  return name
+    .replace(/\?\?\?/g, ' — ')
+    .replace(/\?/g, 's')
+    .replace(/Campu\b/gi, 'Campus')
+    .replace(/Re ervation/gi, 'Reservation')
+    .replace(/Reque t/gi, 'Request')
+    .replace(/Con ultation/gi, 'Consultation')
+    .replace(/Con ulted/gi, 'Consulted')
+    .replace(/Excu e/gi, 'Excuse')
+    .replace(/che t/gi, 'chest')
+    .replace(/re ult/gi, 'result')
+    .replace(/Cla e/gi, 'Classes')
+    .replace(/Off-Campu\b/gi, 'Off-Campus')
+    .replace(/Activitie\b/gi, 'Activities')
+    .replace(/\s+/g, ' ')
+    .replace(/\s*—\s*/g, ' — ')
+    .trim()
+}
+
 // ─── Period Helper Functions ──────────────────────────────────────────────────
 export function getPeriodDateRange(period: EvaluationPeriodType, year = 2026): PeriodDateRange {
   switch (period) {
@@ -341,12 +362,28 @@ export async function fetchServicePerformanceReview(
   })
 
   // Filter service catalog by office
-  const scopedServices = allServices.filter((s) => {
+  const rawScopedServices = allServices.filter((s) => {
     if (officeCode === 'ALL') return true
     if (s.office_code === officeCode) return true
     const targets = officeMap[officeCode] || []
     return s.office_id && targets.includes(s.office_id.toLowerCase())
   })
+
+  // Deduplicate service entries by cleaned service name so every service is 100% UNIQUE
+  const seenServiceKeys = new Set<string>()
+  const scopedServices: typeof rawScopedServices = []
+
+  for (const s of rawScopedServices) {
+    const cleanedName = cleanServiceName(s.name)
+    const key = `${s.office_code || ''}-${cleanedName.toLowerCase()}`
+    if (!seenServiceKeys.has(key)) {
+      seenServiceKeys.add(key)
+      scopedServices.push({
+        ...s,
+        name: cleanedName,
+      })
+    }
+  }
 
   // Build performance summary per unique service
   const summaries: ServicePerformanceSummary[] = scopedServices.map((svc, index) => {
@@ -354,8 +391,8 @@ export async function fetchServicePerformanceReview(
     const svcTxns = periodCompletedTxns.filter((t) => {
       if (t.service_id && t.service_id === svc.id) return true
       if (!t.service_name) return false
-      const tName = t.service_name.trim().toLowerCase()
-      const sName = svc.name.trim().toLowerCase()
+      const tName = cleanServiceName(t.service_name).toLowerCase()
+      const sName = cleanServiceName(svc.name).toLowerCase()
       return (
         tName === sName ||
         tName.startsWith(sName) ||
@@ -394,13 +431,13 @@ export async function fetchServicePerformanceReview(
 
     const avgWorkingMinutes = totalVolume > 0 ? Math.round(totalWorkingMinutes / totalVolume) : 0
 
-    // Compute metrics — Maximum rating is 5.0 Stars (100.0%). Compute deductions only if SLA target exceeded or breached.
-    let timelinessScore = 5.0
-    let effectivenessScore = 5.0
-    let qualityScore = 5.0
-    let overallPercentage = 100.0
+    // Compute metrics — Ratings are calculated strictly based on completed transactions volume
+    let timelinessScore = 0.0
+    let effectivenessScore = 0.0
+    let qualityScore = 0.0
+    let overallPercentage = 0.0
 
-    if (totalVolume > 0 && (breachedCount > 0 || avgWorkingMinutes > slaTargetMinutes)) {
+    if (totalVolume > 0) {
       timelinessScore = computeTimelinessStars(avgWorkingMinutes, slaTargetMinutes)
       effectivenessScore = computeEffectivenessStars(compliantCount, totalVolume)
       qualityScore = computeQualityStars(compliantCount, totalVolume, timelinessScore)

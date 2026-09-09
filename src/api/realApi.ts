@@ -3,6 +3,8 @@ import type {
   CreateTransactionDto, UpdateTransactionStatusDto, UpdateDocumentaryStatusDto,
   DashboardStats, LoginDto,
 } from '@/types'
+import type { OPCRPerformancePayload } from '@/services/opcrDataService'
+import type { EvaluationPeriodType } from '@/services/planningStandardApi'
 import { apiClient } from './client'
 
 // ─── Authentication ──────────────────────────────────────────────────────────
@@ -117,8 +119,17 @@ export async function getAuditLogApi(
 
 // ─── Dashboard Stats ─────────────────────────────────────────────────────────
 
-export async function getDashboardStatsApi(officeId?: string): Promise<DashboardStats> {
-  const qs = officeId ? `?officeId=${officeId}` : ''
+/**
+ * EMS-020: Fetch aggregated dashboard stats.
+ * @param officeId  Optional office UUID — omit for cross-office (evaluator / admin)
+ * @param period    Optional period key (DAILY | WEEKLY | MONTHLY | QUARTERLY | ALL_TIME)
+ *                  If omitted, the backend returns all-time stats.
+ */
+export async function getDashboardStatsApi(officeId?: string, period?: string): Promise<DashboardStats> {
+  const params = new URLSearchParams()
+  if (officeId) params.append('officeId', officeId)
+  if (period && period !== 'ALL_TIME') params.append('period', period)
+  const qs = params.toString() ? `?${params.toString()}` : ''
   const response = await apiClient.get<DashboardStats>(`/dashboard/stats${qs}`)
   return response.data
 }
@@ -146,6 +157,21 @@ export async function uploadOverrideDocumentApi(
 ): Promise<Transaction> {
   const response = await apiClient.patch<Transaction>(`/transactions/${id}/override-document`, {
     override_document_name: documentName,
+  })
+  return response.data
+}
+
+// ─── EMS-018: Read-Only OPCR API Endpoint ────────────────────────────────────
+
+export async function fetchOpcrPerformanceDataApi(
+  officeId?: string,
+  period: EvaluationPeriodType = 'ALL_TIME',
+  apiKey?: string,
+  _actingUser?: User
+): Promise<OPCRPerformancePayload> {
+  const response = await apiClient.get<OPCRPerformancePayload>('/opcr/performance-data', {
+    params: { officeId, period },
+    headers: { 'x-api-key': apiKey || '' },
   })
   return response.data
 }

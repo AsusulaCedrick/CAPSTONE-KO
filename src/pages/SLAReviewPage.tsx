@@ -11,6 +11,9 @@ import {
   type ServiceSortOption,
   type ServicePerformanceSummary,
 } from '@/services/planningStandardApi'
+import { SLAComplianceCategoryChart } from '@/components/dashboard/SLAComplianceCategoryChart'
+import { OPCRDataExportModal } from '@/components/opcr/OPCRDataExportModal'
+import { ServiceTransactionsModal } from '@/components/opcr/ServiceTransactionsModal'
 import {
   Box,
   Typography,
@@ -127,6 +130,16 @@ export function SLAReviewPage() {
   const [periodFilter, setPeriodFilter] = useState<EvaluationPeriodType>('ALL_TIME')
   const [sortOption, setSortOption] = useState<ServiceSortOption>('DEFAULT')
   const [services, setServices] = useState<Service[]>([])
+  const [opcrModalOpen, setOpcrModalOpen] = useState(false)
+
+  // Service Transactions Audit Modal State (EMS-037)
+  const [selectedServiceSummary, setSelectedServiceSummary] = useState<ServicePerformanceSummary | null>(null)
+  const [isServiceModalOpen, setIsServiceModalOpen] = useState<boolean>(false)
+
+  const handleOpenServiceModal = (summary: ServicePerformanceSummary) => {
+    setSelectedServiceSummary(summary)
+    setIsServiceModalOpen(true)
+  }
 
   // Fetch all system transactions & active services on load
   useEffect(() => {
@@ -237,6 +250,16 @@ export function SLAReviewPage() {
 
   const activePeriodRange = getPeriodDateRange(periodFilter)
 
+  const scopedTransactions = useMemo(() => {
+    if (!transactions) return []
+    if (periodFilter === 'ALL_TIME') return transactions
+    const range = getPeriodDateRange(periodFilter)
+    return transactions.filter((t) => {
+      const d = new Date(t.time_in)
+      return d >= range.startDate && d <= range.endDate
+    })
+  }, [transactions, periodFilter])
+
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', height: '100%', minHeight: 0, flex: 1, overflow: 'hidden', bgcolor: COLOR_OFFWHITE }}>
       <TopBar />
@@ -291,7 +314,7 @@ export function SLAReviewPage() {
             </Typography>
           </Box>
 
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, flexWrap: 'wrap' }}>
             <Chip
               icon={<Building2 className="w-3.5 h-3.5 text-[#800000]" />}
               label={`Subsystem Scope: ${user?.office_name || 'All Departments'}`}
@@ -305,6 +328,26 @@ export function SLAReviewPage() {
                 py: 0.5,
               }}
             />
+            <Button
+              variant="contained"
+              size="small"
+              startIcon={<ShieldCheck className="w-4 h-4" />}
+              onClick={() => setOpcrModalOpen(true)}
+              sx={{
+                bgcolor: COLOR_MAROON,
+                color: 'white',
+                fontWeight: 700,
+                fontSize: '12px',
+                textTransform: 'none',
+                borderRadius: '8px',
+                px: 2,
+                py: 0.75,
+                boxShadow: '0 2px 4px rgba(128,0,0,0.2)',
+                '&:hover': { bgcolor: COLOR_MAROON_DARK },
+              }}
+            >
+              OPCR Data Payload (EMS-018)
+            </Button>
           </Box>
         </Box>
 
@@ -734,6 +777,11 @@ export function SLAReviewPage() {
           </Grid>
         </Grid>
 
+        {/* ── Service Category SLA Compliance Breakdown (EMS-021) ── */}
+        <Box>
+          <SLAComplianceCategoryChart transactions={scopedTransactions} />
+        </Box>
+
         {/* ─────────────────────────────────────────────────────────────
             SECTION D. Evaluation Performance Table
         ───────────────────────────────────────────────────────────── */}
@@ -896,10 +944,15 @@ export function SLAReviewPage() {
                     return (
                       <TableRow
                         key={row.serviceId}
+                        onClick={() => handleOpenServiceModal(row)}
                         sx={{
                           bgcolor: isEven ? '#FFFFFF' : '#F9FAFB',
-                          transition: 'background-color 0.15s ease',
-                          '&:hover': { bgcolor: 'rgba(128, 0, 0, 0.04)' },
+                          cursor: 'pointer',
+                          transition: 'all 0.15s ease',
+                          '&:hover': {
+                            bgcolor: 'rgba(128, 0, 0, 0.05)',
+                            boxShadow: 'inset 4px 0 0 #580000',
+                          },
                         }}
                       >
                         {/* SERVICE NAME & METADATA */}
@@ -1011,6 +1064,22 @@ export function SLAReviewPage() {
           </TableContainer>
         </Paper>
       </Box>
+
+      {/* OPCR Performance Data Export Modal (EMS-018) */}
+      <OPCRDataExportModal
+        open={opcrModalOpen}
+        onClose={() => setOpcrModalOpen(false)}
+        transactions={transactions}
+        services={services}
+      />
+
+      {/* Service Transactions Performance & Audit Modal (EMS-037) */}
+      <ServiceTransactionsModal
+        open={isServiceModalOpen}
+        onClose={() => setIsServiceModalOpen(false)}
+        serviceSummary={selectedServiceSummary}
+        allTransactions={transactions}
+      />
     </Box>
   )
 }

@@ -13,6 +13,7 @@ import { TransactionDetailPage } from './pages/TransactionDetailPage'
 import { SLAReviewPage } from './pages/SLAReviewPage'
 import { UnauthorizedPage } from './pages/UnauthorizedPage'
 import { AuditLogPage } from './pages/AuditLogPage'
+import { EvaluationPage } from './pages/EvaluationPage'
 import ReportsPage from './pages/ReportsPage'
 
 import { ModalProvider } from './components/shared/ModalContext'
@@ -160,6 +161,16 @@ export default function App() {
                       element={
                         <ProtectedRoute allowedRoles={['subsystem_admin', 'opcr_evaluator']}>
                           <AuditLogPage />
+                        </ProtectedRoute>
+                      }
+                    />
+
+                    {/* EMS-031 — OPCR Evaluation Module — OPCR Evaluator Role ONLY (403 for all other roles) */}
+                    <Route
+                      path="evaluation"
+                      element={
+                        <ProtectedRoute allowedRoles={['opcr_evaluator']}>
+                          <EvaluationPage />
                         </ProtectedRoute>
                       }
                     />

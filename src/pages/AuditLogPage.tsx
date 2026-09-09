@@ -23,6 +23,7 @@ const ACTION_OPTIONS: { value: string; label: string }[] = [
   { value: 'ASSIGNMENT',        label: 'Assignment' },
   { value: 'DOCUMENTARY_CHANGE', label: 'Documentary Status' },
   { value: 'REMARKS_UPDATE',    label: 'Remarks Updated' },
+  { value: 'OPCR_DATA_PULL',    label: 'OPCR Data Pull (API)' },
 ]
 
 // Mapping to MUI colors / palettes
@@ -32,6 +33,7 @@ const ACTION_COLORS: Record<ActionType, { bg: string; color: string; border: str
   ASSIGNMENT:         { bg: '#F3E8FF', color: '#7E22CE', border: 'rgba(126, 34, 206, 0.2)' },
   DOCUMENTARY_CHANGE: { bg: '#FFFBEB', color: '#BA7517', border: 'rgba(186, 117, 23, 0.2)' },
   REMARKS_UPDATE:     { bg: '#F1F5F9', color: '#475569', border: 'rgba(71, 85, 105, 0.2)' },
+  OPCR_DATA_PULL:     { bg: 'rgba(88,0,0,0.08)', color: '#580000', border: 'rgba(88, 0, 0, 0.25)' },
 }
 
 const ACTION_ICON: Record<ActionType, typeof PlusCircle> = {
@@ -40,6 +42,7 @@ const ACTION_ICON: Record<ActionType, typeof PlusCircle> = {
   ASSIGNMENT:         UserCheck,
   DOCUMENTARY_CHANGE: FileText,
   REMARKS_UPDATE:     MessageSquare,
+  OPCR_DATA_PULL:     FileText,
 }
 
 function formatDateTime(iso: string) {

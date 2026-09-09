@@ -85,6 +85,7 @@ export type ActionType =
   | 'ASSIGNMENT'
   | 'DOCUMENTARY_CHANGE'
   | 'REMARKS_UPDATE'
+  | 'OPCR_DATA_PULL'
 
 export interface AuditTimelineItem {
   id: string
@@ -215,4 +216,25 @@ export interface LoginDto {
 export interface LoginResponse {
   access_token: string
   user: User
+}
+
+// ─── OPCR Likert Evaluation (EMS-034) ─────────────────────────────────────────
+
+export interface TransactionEvaluation {
+  id: string
+  transaction_id: string
+  evaluator_id: string
+  evaluator_name: string
+  quality_rating: number // 1 to 5 (decimals supported)
+  timeliness_rating: number // 1 to 5 (decimals supported)
+  effectiveness_rating: number // 1 to 5 (decimals supported)
+  average_rating: number
+  calculated_timeliness?: number
+  calculated_quality?: number
+  calculated_effectiveness?: number
+  pss_target_seconds?: number
+  actual_processing_seconds?: number
+  is_auto_calculated?: boolean
+  remarks?: string
+  submitted_at: string
 }

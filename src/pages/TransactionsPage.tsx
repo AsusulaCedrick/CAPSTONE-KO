@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Plus, Search, Filter, ArrowRight, Building2, ShieldCheck } from 'lucide-react'
+import { Plus, Search, Filter, ArrowRight, Building2, ShieldCheck, UserCheck, Eye } from 'lucide-react'
 import { useAuth } from '@/auth/AuthContext'
+import { usePermissions, applyRbacFilter } from '@/utils/rbac'
 import { getTransactionsApi, getServicesApi } from '@/api'
 import type { Transaction, Service, TransactionStatus } from '@/types'
 import { TopBar } from '@/components/layout/TopBar'
@@ -18,6 +19,7 @@ type FilterStatus = 'all' | TransactionStatus
 
 export function TransactionsPage() {
   const { user } = useAuth()
+  const permissions = usePermissions()
   const [transactions, setTransactions] = useState<Transaction[]>([])
   const [services, setServices] = useState<Service[]>([])
   const [loading, setLoading] = useState(true)
@@ -29,18 +31,25 @@ export function TransactionsPage() {
   // Create dialog
   const [createOpen, setCreateOpen] = useState(false)
 
-  const isReadOnly = user?.role === 'opcr_evaluator'
-
   useEffect(() => {
-    const officeId = user?.office_id
+    // evaluator → no office filter (cross-office)
+    // staff    → pass office_id so backend scopes to their office,
+    //            then RBAC post-filter further trims to own assignments
+    // admin    → no office filter (all data)
+    const officeId = permissions.canViewAllOfficeData
+      ? undefined           // admin & evaluator: no server-side office filter
+      : user?.office_id     // staff: limit to own office first
+
     Promise.all([
       getTransactionsApi(officeId),
       getServicesApi(user?.office_id),
     ]).then(([txns, svcs]) => {
-      setTransactions(txns)
+      // Apply RBAC post-filter: staff sees only own-assigned records
+      const visibleTxns = applyRbacFilter(txns, user?.name, permissions)
+      setTransactions(visibleTxns)
       setServices(svcs)
     }).finally(() => setLoading(false))
-  }, [user])
+  }, [user, permissions])
 
   const filtered = transactions.filter((t) => {
     const matchSearch = search === '' ||
@@ -61,41 +70,41 @@ export function TransactionsPage() {
             <Typography variant="h5" sx={{ fontFamily: "'DM Serif Display', Georgia, serif", color: '#0F172A', fontWeight: 500 }}>
               Service Transactions
             </Typography>
-            {user?.office_name && (
+            {/* Data scope badge — shown for all roles for transparency */}
+            {permissions.canViewAllOfficeData && !permissions.isReadOnly && (
+              // subsystem_admin: all offices
               <Chip
                 icon={<Building2 style={{ width: 12, height: 12 }} />}
-                label={user.office_name}
+                label="All Offices"
                 size="small"
-                sx={{
-                  bgcolor: 'rgba(88, 0, 0, 0.08)',
-                  color: '#580000',
-                  borderColor: 'rgba(88, 0, 0, 0.2)',
-                  border: '1px solid',
-                  fontWeight: 600,
-                  '& .MuiChip-icon': { color: 'inherit' }
-                }}
+                sx={{ bgcolor: 'rgba(88,0,0,0.08)', color: '#580000', borderColor: 'rgba(88,0,0,0.2)', border: '1px solid', fontWeight: 600, '& .MuiChip-icon': { color: 'inherit' } }}
               />
             )}
-            {user?.role === 'opcr_evaluator' && (
+            {permissions.isReadOnly && (
+              // opcr_evaluator: cross-office read-only
               <Chip
-                icon={<ShieldCheck style={{ width: 12, height: 12 }} />}
+                icon={<Eye style={{ width: 12, height: 12 }} />}
                 label="All Offices · Read-only"
                 size="small"
-                sx={{
-                  bgcolor: '#FFFBEB',
-                  color: '#B45309',
-                  borderColor: '#FDE68A',
-                  border: '1px solid',
-                  fontWeight: 600,
-                  '& .MuiChip-icon': { color: 'inherit' }
-                }}
+                sx={{ bgcolor: '#FFFBEB', color: '#B45309', borderColor: '#FDE68A', border: '1px solid', fontWeight: 600, '& .MuiChip-icon': { color: 'inherit' } }}
+              />
+            )}
+            {permissions.mustFilterByAssignee && (
+              // staff: own assignments only
+              <Chip
+                icon={<UserCheck style={{ width: 12, height: 12 }} />}
+                label={`Your assignments · ${user?.office_name}`}
+                size="small"
+                sx={{ bgcolor: 'rgba(88,0,0,0.06)', color: '#580000', borderColor: 'rgba(88,0,0,0.2)', border: '1px solid', fontWeight: 600, '& .MuiChip-icon': { color: 'inherit' } }}
               />
             )}
           </Box>
           <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mt: 0.5, fontSize: '12px' }}>
-            {user?.role === 'opcr_evaluator'
+            {permissions.isReadOnly
               ? 'Viewing transactions across all offices (OPCR Evaluator access).'
-              : `Office-scoped view — only transactions from ${user?.office_name ?? 'your office'} are visible.`}
+              : permissions.mustFilterByAssignee
+                ? `Showing only your assigned or created transactions in ${user?.office_name ?? 'your office'}.`
+                : `All transactions are visible (Subsystem Admin access).`}
           </Typography>
         </Box>
 
@@ -139,7 +148,7 @@ export function TransactionsPage() {
             </FormControl>
           </Box>
 
-          {!isReadOnly && (
+          {permissions.canCreateTransactions && (
             <Button
               variant="contained"
               onClick={() => setCreateOpen(true)}
@@ -164,7 +173,8 @@ export function TransactionsPage() {
         {/* Counts */}
         <Typography sx={{ fontSize: '14px', color: 'text.secondary' }}>
           Showing {filtered.length} of {transactions.length} transactions
-          {isReadOnly && ' · Read-only (OPCR Evaluator)'}
+          {permissions.isReadOnly && ' · Read-only (OPCR Evaluator)'}
+          {permissions.mustFilterByAssignee && ' · Filtered to your assignments'}
         </Typography>
 
         {/* Table */}

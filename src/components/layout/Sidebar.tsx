@@ -6,6 +6,7 @@ import DescriptionOutlinedIcon from '@mui/icons-material/DescriptionOutlined'
 import ManageSearchOutlinedIcon from '@mui/icons-material/ManageSearchOutlined'
 import TodayOutlinedIcon from '@mui/icons-material/TodayOutlined'
 import ReceiptLongOutlinedIcon from '@mui/icons-material/ReceiptLongOutlined'
+import RateReviewOutlinedIcon from '@mui/icons-material/RateReviewOutlined'
 
 import { useAuth } from '@/auth/AuthContext'
 import { useSidebar } from './AppLayout'
@@ -319,6 +320,11 @@ export function Sidebar() {
           {renderLink('/dashboard', 'Dashboard', GridViewOutlinedIcon)}
           {renderLink('/sla-review', 'Evaluation Period', TodayOutlinedIcon)}
           {renderLink('/transactions', 'Transactions', ReceiptLongOutlinedIcon)}
+
+          {/* EMS-031: OPCR Evaluation Module - OPCR Evaluator role only */}
+          {user?.role === 'opcr_evaluator' &&
+            renderLink('/evaluation', 'OPCR Evaluation', RateReviewOutlinedIcon)
+          }
 
           {/* ── INSIGHTS ── */}
           <div className="ems-section-title">INSIGHTS</div>

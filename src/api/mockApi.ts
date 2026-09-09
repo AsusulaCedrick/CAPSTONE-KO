@@ -13,6 +13,12 @@ import {
 } from '@/utils/mockData'
 import { apiClient } from './client'
 import { computeSlaStatus, isSlaBreached } from '@/utils/slaUtils'
+import {
+  validateOpcrApiKey,
+  aggregateOpcrPerformanceData,
+  type OPCRPerformancePayload,
+} from '@/services/opcrDataService'
+import type { EvaluationPeriodType } from '@/services/planningStandardApi'
 
 // ─── In-memory store ─────────────────────────────────────────────────────────
 
@@ -459,4 +465,40 @@ export async function uploadOverrideDocumentApi(
   })
 
   return updated
+}
+
+// ─── EMS-018: Read-Only OPCR API Endpoint ────────────────────────────────────
+
+export async function fetchOpcrPerformanceDataApi(
+  officeId?: string,
+  period: EvaluationPeriodType = 'ALL_TIME',
+  apiKey?: string,
+  actingUser?: User
+): Promise<OPCRPerformancePayload> {
+  await delay()
+  if (!validateOpcrApiKey(apiKey || '')) {
+    throw new Error('401 Unauthorized: Invalid or missing ARMS OPCR API Key')
+  }
+
+  const payload = aggregateOpcrPerformanceData(_transactions, MOCK_SERVICES, officeId, period)
+
+  // Log in EMS audit trail (EMS-018 AC-2)
+  const now = new Date().toISOString()
+  _history.push({
+    id: `h-opcr-${Date.now()}`,
+    transaction_id: 'SYSTEM_OPCR_DATA_PULL',
+    action_type: 'OPCR_DATA_PULL',
+    old_status: 'completed',
+    new_status: 'completed',
+    documentary_old: null,
+    documentary_new: null,
+    old_value: null,
+    new_value: `Pulled OPCR Data for ${payload.officeName} (${period})`,
+    changed_by: actingUser?.id || 'SYSTEM_API_CLIENT',
+    changed_by_name: actingUser?.name || 'OPCR Evaluator (API Key Client)',
+    changed_at: now,
+    remarks: `EMS-018: Read-only OPCR API Data Pull executed. Period: ${period}, Office: ${payload.officeName}, Evaluated Services: ${payload.totalServicesEvaluated}, Compliance Rate: ${payload.globalComplianceRate}%`,
+  })
+
+  return payload
 }

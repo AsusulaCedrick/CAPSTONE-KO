@@ -895,7 +895,10 @@ export function TransactionDetailPage() {
                     {(() => {
                       const seen = new Set<string>()
                       const deduped = history.filter((h) => {
-                        const key = `${h.action_type}-${h.old_value ?? ''}-${h.new_value ?? ''}-${h.remarks ?? ''}-${h.changed_by ?? ''}-${h.changed_by_name ?? ''}`
+                        let key = `${h.action_type}-${h.old_value ?? ''}-${h.new_value ?? ''}-${h.documentary_old ?? ''}-${h.documentary_new ?? ''}`
+                        if (h.action_type === 'CREATE') {
+                          key = 'CREATE'
+                        }
                         if (seen.has(key)) return false
                         seen.add(key)
                         return true
