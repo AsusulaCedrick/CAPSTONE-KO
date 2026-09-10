@@ -4,13 +4,13 @@ import { getToken, removeToken } from '@/utils/jwt'
 const getBaseUrl = () => {
   let url = import.meta.env.VITE_API_URL
   if (url) {
-    url = url.trim().replace(/\/+$/, '')
-    return url.endsWith('/api') ? url : `${url}/api`
+    return url.trim().replace(/\/+$/, '').replace(/\/api$/, '')
   }
   if (typeof window !== 'undefined' && (window as unknown as { __EMS_API_URL__?: string }).__EMS_API_URL__) {
-    return (window as unknown as { __EMS_API_URL__?: string }).__EMS_API_URL__!
+    const raw = (window as unknown as { __EMS_API_URL__?: string }).__EMS_API_URL__!
+    return raw.trim().replace(/\/+$/, '').replace(/\/api$/, '')
   }
-  return 'http://localhost:3001/api'
+  return 'http://localhost:3001'
 }
 
 const BASE_URL = getBaseUrl()
