@@ -1,11 +1,19 @@
 import axios from 'axios'
 import { getToken, removeToken } from '@/utils/jwt'
 
-// Base URL points to NestJS backend
-// In production: set VITE_API_URL env variable, or configure proxy in vite.config.ts
-const BASE_URL = typeof window !== 'undefined'
-  ? (window as unknown as { __EMS_API_URL__?: string }).__EMS_API_URL__ ?? 'http://localhost:3001/api'
-  : 'http://localhost:3001/api'
+const getBaseUrl = () => {
+  let url = import.meta.env.VITE_API_URL
+  if (url) {
+    url = url.trim().replace(/\/+$/, '')
+    return url.endsWith('/api') ? url : `${url}/api`
+  }
+  if (typeof window !== 'undefined' && (window as unknown as { __EMS_API_URL__?: string }).__EMS_API_URL__) {
+    return (window as unknown as { __EMS_API_URL__?: string }).__EMS_API_URL__!
+  }
+  return 'http://localhost:3001/api'
+}
+
+const BASE_URL = getBaseUrl()
 
 export const apiClient = axios.create({
   baseURL: BASE_URL,
