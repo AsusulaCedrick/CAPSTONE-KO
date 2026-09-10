@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException, ForbiddenException } from '@nestjs/common'
+import { Injectable, NotFoundException, ForbiddenException, Inject } from '@nestjs/common'
 import { TransactionsRepository } from './transactions.repository'
 import { AuditRelayService } from './audit-relay.service'
 import { ServicesService } from '../services/services.service'
@@ -10,9 +10,9 @@ type Headers = Record<string, string | undefined>
 @Injectable()
 export class TransactionsService {
   constructor(
-    private readonly repo: TransactionsRepository,
-    private readonly auditRelay: AuditRelayService,
-    private readonly services: ServicesService,
+    @Inject(TransactionsRepository) private readonly repo: TransactionsRepository,
+    @Inject(AuditRelayService) private readonly auditRelay: AuditRelayService,
+    @Inject(ServicesService) private readonly services: ServicesService,
   ) {}
 
   getTransactions(officeId: string | undefined, headers: Headers) {

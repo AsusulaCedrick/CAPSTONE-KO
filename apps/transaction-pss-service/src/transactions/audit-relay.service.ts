@@ -1,4 +1,4 @@
-import { Injectable, Logger } from '@nestjs/common'
+import { Injectable, Logger, Inject } from '@nestjs/common'
 import { HttpService } from '@nestjs/axios'
 import { firstValueFrom } from 'rxjs'
 import type { ActionType, Transaction, TransactionStatus, DocumentaryStatus } from '@ems/types'
@@ -19,7 +19,7 @@ export class AuditRelayService {
   private readonly logger = new Logger(AuditRelayService.name)
   private readonly auditSvcUrl = process.env.AUDIT_SVC_URL ?? 'http://localhost:3006'
 
-  constructor(private readonly http: HttpService) {}
+  constructor(@Inject(HttpService) private readonly http: HttpService) {}
 
   /**
    * Fire-and-forget audit record.
