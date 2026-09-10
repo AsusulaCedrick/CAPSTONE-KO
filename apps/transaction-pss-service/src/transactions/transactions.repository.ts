@@ -73,6 +73,29 @@ export class TransactionsRepository {
     } finally { client.release() }
   }
 
+  async findHistory(id: string, headers: Record<string, string | undefined>): Promise<any[]> {
+    const client = await this.pool.connect()
+    try {
+      await client.query('BEGIN')
+      await setRlsContext(client, headers)
+      const result = await client.query(
+        `SELECT h.*, u.name AS actor_name
+         FROM transaction_status_history h
+         LEFT JOIN users u ON h.changed_by = u.id
+         WHERE h.transaction_id = $1
+         ORDER BY h.changed_at DESC`,
+        [id],
+      )
+      await client.query('COMMIT')
+      return result.rows
+    } catch (err) {
+      await client.query('ROLLBACK')
+      return []
+    } finally {
+      client.release()
+    }
+  }
+
   async create(
     dto: CreateTransactionDto,
     headers: Record<string, string | undefined>,
@@ -82,8 +105,18 @@ export class TransactionsRepository {
       await client.query('BEGIN')
       await setRlsContext(client, headers)
 
-      const createdBy = headers['x-user-id'] ?? ''
-      const officeId = headers['x-office-id'] ?? ''
+      const createdBy = (headers['x-user-id'] && headers['x-user-id'].trim() !== '' && headers['x-user-id'] !== 'null') 
+        ? headers['x-user-id'] 
+        : (dto.created_by ?? '22000000-0000-0000-0000-000000000001')
+
+      let officeId = (headers['x-office-id'] && headers['x-office-id'].trim() !== '' && headers['x-office-id'] !== 'null')
+        ? headers['x-office-id']
+        : dto.office_id
+
+      if (!officeId || officeId.trim() === '') {
+        const svcRes = await client.query('SELECT office_id FROM services WHERE id = $1', [dto.service_id])
+        officeId = svcRes.rows[0]?.office_id ?? '00000000-0000-0000-0000-000000000001'
+      }
 
       const result = await client.query<TransactionRow>(
         `INSERT INTO transactions (

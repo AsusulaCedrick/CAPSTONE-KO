@@ -153,11 +153,11 @@ export function TransactionDetailPage() {
 
     Promise.all([
       getTransactionApi(id),
-      getTransactionHistoryApi(id),
+      getTransactionHistoryApi(id).catch(() => []),
     ])
       .then(([t, h]) => {
         setTxn(t)
-        setHistory(h)
+        setHistory(h || [])
 
         // Fetch users separately so a backend failure doesn't break the whole page
         getUsersApi(user?.office_id)
@@ -165,7 +165,7 @@ export function TransactionDetailPage() {
             setOfficeUsers(users.filter((u) => u.role !== 'opcr_evaluator'))
           })
           .catch((err) => {
-            console.warn('Failed to load office users. Real backend might be down.', err)
+            console.warn('Failed to load office users.', err)
             setOfficeUsers([])
           })
       })

@@ -253,8 +253,8 @@ export function computeTimelinessStars(avgDurationMinutes: number, slaTargetMinu
   if (slaTargetMinutes <= 0) return 5.0
   const ratio = avgDurationMinutes / slaTargetMinutes
 
-  if (ratio <= 0.5) return 5.0
-  if (ratio <= 1.0) return 4.0
+  if (ratio <= 1.0) return 5.0
+  if (ratio <= 1.25) return 4.0
   if (ratio <= 1.5) return 3.0
   if (ratio <= 2.0) return 2.0
   return 1.0

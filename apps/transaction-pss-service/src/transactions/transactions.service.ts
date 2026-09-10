@@ -25,6 +25,10 @@ export class TransactionsService {
     return txn
   }
 
+  async getHistory(id: string, headers: Headers) {
+    return this.repo.findHistory(id, headers)
+  }
+
   async createTransaction(
     dto: CreateTransactionDto,
     headers: Headers,

@@ -33,6 +33,15 @@ export class TransactionsController {
     return this.svc.getTransaction(id, headers)
   }
 
+  /** GET /transactions/:id/history */
+  @Get(':id/history')
+  getHistory(
+    @Param('id') id: string,
+    @Headers() headers: Record<string, string | undefined>,
+  ) {
+    return this.svc.getHistory(id, headers)
+  }
+
   /** POST /transactions */
   @Post()
   create(
