@@ -9,7 +9,7 @@ export const PG_POOL = 'PG_POOL'
     {
       provide: PG_POOL,
       useFactory: () => {
-        const connectionString = process.env.TRANSACTION_DATABASE_URL || process.env.DATABASE_URL
+        const connectionString = process.env.TRANSACTION_DATABASE_URL || process.env.DATABASE_URL || "postgresql://neondb_owner:npg_jFlf1YPUu9Le@ep-rapid-sunset-b3xk4vc0.c-4.ap-southeast-1.aws.neon.tech/neondb?sslmode=require"
         const pool = new Pool({
           connectionString,
           ssl: connectionString ? { rejectUnauthorized: false } : undefined,
