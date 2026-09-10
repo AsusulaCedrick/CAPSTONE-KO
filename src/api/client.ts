@@ -10,7 +10,8 @@ const getBaseUrl = () => {
     const raw = (window as unknown as { __EMS_API_URL__?: string }).__EMS_API_URL__!
     return raw.trim().replace(/\/+$/, '').replace(/\/api$/, '')
   }
-  return 'http://localhost:3001'
+  // Fall back to live Render backend if VITE_API_URL is missing/undefined in Vercel
+  return 'https://capstone-ko.onrender.com'
 }
 
 const BASE_URL = getBaseUrl()
