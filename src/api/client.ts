@@ -22,16 +22,35 @@ export const apiClient = axios.create({
   timeout: 10000,
 })
 
-// Attach JWT & Active Role on every request
+// Attach JWT & User Identity headers on every request
 apiClient.interceptors.request.use((config) => {
   const token = getToken()
   if (token) config.headers.Authorization = `Bearer ${token}`
 
-  // Check localStorage for any overridden active role
+  // Attach stored active role or default role
   const activeRole = localStorage.getItem('active_role')
   if (activeRole) {
     config.headers['x-user-role'] = activeRole
   }
+
+  // Attach logged-in user identity headers
+  const userStr = localStorage.getItem('auth_user')
+  if (userStr) {
+    try {
+      const u = JSON.parse(userStr)
+      if (u.id) config.headers['x-user-id'] = u.id
+      if (u.name) config.headers['x-user-name'] = u.name
+      if (u.office_id) config.headers['x-office-id'] = u.office_id
+      if (u.role && !activeRole) config.headers['x-user-role'] = u.role
+    } catch {}
+  } else {
+    // Fallback default admin identity if no user logged in
+    config.headers['x-user-id'] = config.headers['x-user-id'] || '22000000-0000-0000-0000-000000000001'
+    config.headers['x-user-name'] = config.headers['x-user-name'] || 'System Administrator'
+    config.headers['x-user-role'] = config.headers['x-user-role'] || 'subsystem_admin'
+    config.headers['x-office-id'] = config.headers['x-office-id'] || '00000000-0000-0000-0000-000000000001'
+  }
+
   return config
 })
 

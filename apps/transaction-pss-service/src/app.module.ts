@@ -4,6 +4,7 @@ import { ScheduleModule } from '@nestjs/schedule'
 import { DatabaseModule } from './database/database.module'
 import { ServicesModule } from './services/services.module'
 import { TransactionsModule } from './transactions/transactions.module'
+import { UsersModule } from './users/users.module'
 
 @Module({
   imports: [
@@ -12,6 +13,7 @@ import { TransactionsModule } from './transactions/transactions.module'
     DatabaseModule,
     ServicesModule,
     TransactionsModule,
+    UsersModule,
   ],
 })
 export class AppModule {}
