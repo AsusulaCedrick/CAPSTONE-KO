@@ -9,8 +9,10 @@ export const PG_POOL = 'PG_POOL'
     {
       provide: PG_POOL,
       useFactory: () => {
+        const connectionString = process.env.TRANSACTION_DATABASE_URL || process.env.DATABASE_URL
         const pool = new Pool({
-          connectionString: process.env.TRANSACTION_DATABASE_URL || process.env.DATABASE_URL,
+          connectionString,
+          ssl: connectionString ? { rejectUnauthorized: false } : undefined,
           max: 15,
           idleTimeoutMillis: 30_000,
           connectionTimeoutMillis: 5_000,

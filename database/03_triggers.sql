@@ -115,7 +115,7 @@ AS $$
 DECLARE
     v_created_by UUID;
 BEGIN
-    v_created_by := current_setting('ems.acting_user_id', true)::UUID;
+    v_created_by := COALESCE(NULLIF(current_setting('ems.acting_user_id', true), '')::UUID, NEW.created_by);
 
     INSERT INTO transaction_status_history (
         transaction_id, old_status, new_status,

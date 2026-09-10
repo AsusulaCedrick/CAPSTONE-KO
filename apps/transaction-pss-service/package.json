@@ -2,7 +2,7 @@
   "name": "@ems/transaction-pss-service",
   "version": "1.0.0",
   "scripts": {
-    "start": "node dist/main.js",
+    "start": "npx ts-node-dev --transpile-only src/main.ts",
     "start:dev": "ts-node-dev --respawn --transpile-only src/main.ts",
     "build": "tsc -p tsconfig.json"
   },

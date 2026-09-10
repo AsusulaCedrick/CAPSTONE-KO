@@ -1,5 +1,5 @@
 import {
-  Controller, Get, Post, Patch, Param, Body, Query, Headers,
+  Controller, Get, Post, Patch, Param, Body, Query, Headers, Inject,
 } from '@nestjs/common'
 import { TransactionsService } from './transactions.service'
 import {
@@ -13,7 +13,7 @@ import {
 
 @Controller('transactions')
 export class TransactionsController {
-  constructor(private readonly svc: TransactionsService) {}
+  constructor(@Inject(TransactionsService) private readonly svc: TransactionsService) {}
 
   /** GET /transactions?officeId= */
   @Get()
