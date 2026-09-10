@@ -1,7 +1,6 @@
 import { useState, useMemo } from 'react'
 import {
   Dialog,
-  DialogTitle,
   DialogContent,
   DialogActions,
   Button,
@@ -21,29 +20,25 @@ import {
   TableRow,
   Paper,
   Alert,
-  Tooltip,
   IconButton,
 } from '@mui/material'
 import {
   Key,
   Download,
-  Copy,
   CheckCircle2,
   AlertTriangle,
   Clock,
-  Building2,
-  Calendar,
   X,
   FileJson,
   ShieldCheck,
 } from 'lucide-react'
-import { useAuth } from '@/auth/AuthContext'
 import type { Transaction, Service } from '@/types'
 import {
   ARMS_OPCR_API_KEY,
   validateOpcrApiKey,
   aggregateOpcrPerformanceData,
   type OPCRPerformancePayload,
+  type OPCRPerformanceRecord,
 } from '@/services/opcrDataService'
 import type { EvaluationPeriodType } from '@/services/planningStandardApi'
 
@@ -78,13 +73,10 @@ export function OPCRDataExportModal({
   transactions,
   services,
 }: OPCRDataExportModalProps) {
-  const { user } = useAuth()
-
   const [apiKeyInput, setApiKeyInput] = useState(ARMS_OPCR_API_KEY)
   const [selectedOffice, setSelectedOffice] = useState<string>('ALL')
   const [selectedPeriod, setSelectedPeriod] = useState<EvaluationPeriodType>('ALL_TIME')
   const [copied, setCopied] = useState(false)
-  const [errorMessage, setErrorMessage] = useState<string | null>(null)
 
   const isKeyValid = useMemo(() => validateOpcrApiKey(apiKeyInput), [apiKeyInput])
 
@@ -119,7 +111,7 @@ export function OPCRDataExportModal({
       'Pending Flagged',
     ]
 
-    const rows = payload.records.map((r) => [
+    const rows = payload.records.map((r: OPCRPerformanceRecord) => [
       `"${r.serviceId}"`,
       `"${r.serviceName}"`,
       `"${r.category}"`,
@@ -136,7 +128,7 @@ export function OPCRDataExportModal({
 
     const csvContent =
       'data:text/csv;charset=utf-8,' +
-      [headers.join(','), ...rows.map((e) => e.join(','))].join('\n')
+      [headers.join(','), ...rows.map((e: (string | number)[]) => e.join(','))].join('\n')
 
     const encodedUri = encodeURI(csvContent)
     const link = document.createElement('a')
@@ -322,7 +314,7 @@ export function OPCRDataExportModal({
                       </TableCell>
                     </TableRow>
                   ) : (
-                    payload.records.map((r) => (
+                    payload.records.map((r: OPCRPerformanceRecord) => (
                       <TableRow key={r.serviceId} hover>
                         <TableCell sx={{ fontSize: '12.5px', fontWeight: 600 }}>{r.serviceName}</TableCell>
                         <TableCell sx={{ fontSize: '11.5px', color: '#64748B' }}>{r.category}</TableCell>

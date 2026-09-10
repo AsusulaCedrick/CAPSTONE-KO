@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Plus, Search, Filter, ArrowRight, Building2, ShieldCheck, UserCheck, Eye } from 'lucide-react'
+import { Plus, Search, Filter, ArrowRight, Building2, UserCheck, Eye } from 'lucide-react'
 import { useAuth } from '@/auth/AuthContext'
 import { usePermissions, applyRbacFilter } from '@/utils/rbac'
 import { getTransactionsApi, getServicesApi } from '@/api'

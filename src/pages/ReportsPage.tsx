@@ -7,7 +7,6 @@ import { TopBar } from '@/components/layout/TopBar'
 import { OPCRDataExportModal } from '@/components/opcr/OPCRDataExportModal'
 import {
   aggregateOpcrPerformanceData,
-  ARMS_OPCR_API_KEY,
 } from '@/services/opcrDataService'
 import type { EvaluationPeriodType } from '@/services/planningStandardApi'
 import {
@@ -32,12 +31,8 @@ import {
 } from '@mui/material'
 import {
   FileSpreadsheet,
-  Download,
   ShieldCheck,
-  CheckCircle2,
-  AlertTriangle,
   Clock,
-  BarChart3,
 } from 'lucide-react'
 
 export default function ReportsPage() {
@@ -45,7 +40,6 @@ export default function ReportsPage() {
 
   const [transactions, setTransactions] = useState<Transaction[]>([])
   const [services, setServices] = useState<Service[]>([])
-  const [loading, setLoading] = useState(true)
 
   const [periodFilter, setPeriodFilter] = useState<EvaluationPeriodType>('ALL_TIME')
   const [exportModalOpen, setExportModalOpen] = useState(false)
@@ -56,7 +50,6 @@ export default function ReportsPage() {
         setTransactions(txns || [])
         setServices(svcs && svcs.length > 0 ? svcs : MOCK_SERVICES)
       })
-      .finally(() => setLoading(false))
   }, [])
 
   const opcrPayload = useMemo(() => {

@@ -308,6 +308,7 @@ export function TransactionDetailPage() {
     ASSIGNMENT:         UserCheck,
     DOCUMENTARY_CHANGE: FileText,
     REMARKS_UPDATE:     MessageSquare,
+    OPCR_DATA_PULL:     FileText,
   }
 
   if (loading) {

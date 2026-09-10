@@ -307,8 +307,6 @@ export function DashboardPage() {
     )
   }
 
-  const hasRecords = stats && stats.total_transactions > 0
-
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', height: '100%', bgcolor: '#F5F7FA' }}>
       <TopBar />
